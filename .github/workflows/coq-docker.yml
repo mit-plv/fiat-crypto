@@ -256,7 +256,7 @@ jobs:
 
   build-js-of-ocaml:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -305,7 +305,7 @@ jobs:
 
   build-wasm-of-ocaml:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
