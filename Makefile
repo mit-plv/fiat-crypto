@@ -347,7 +347,7 @@ install-rupicola:
 endif
 
 COQ_VERSION_FILE := .coq-version
-ifneq ($(COQ_VERSION),$(file <$(COQ_VERSION_FILE)))
+ifneq ($(COQ_VERSION),$(if $(wildcard $(COQ_VERSION_FILE)),$(shell cat $(COQ_VERSION_FILE))))
 .PHONY: $(COQ_VERSION_FILE)
 $(COQ_VERSION_FILE): $(if $(wildcard $(COQ_VERSION_FILE)),clean-bedrock2 clean-bedrock2-compiler clean-rupicola)
 	echo '$(COQ_VERSION)' > $@

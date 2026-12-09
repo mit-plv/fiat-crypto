@@ -17,11 +17,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS 12, 13, 14-large, 15-large are x86_64; macOS 14, 14-xlarge, 15, 15-xlarge are arm64
         include:
         - os: { name: 'macOS 15', arch: 'x86_64', runs-on: 'macos-15-intel' }
           ocaml-compiler: '4.14.2'
-        - os: { name: 'macOS 14', arch: 'arm64' , runs-on: 'macos-14' }
+        - os: { name: 'macOS 15', arch: 'arm64' , runs-on: 'macos-15' }
           ocaml-compiler: '4.14.2'
 
     runs-on: ${{ matrix.os.runs-on }}
@@ -174,7 +173,7 @@ jobs:
       fail-fast: false
       matrix:
         arch: ['', '-x86_64', '-arm64']
-        os: ['macos-15-intel', 'macos-14', 'macos-latest']
+        os: ['macos-15-intel', 'macos-15', 'macos-latest']
         exclude:
           - os: 'macos-15-intel'
             arch: '-arm64'
