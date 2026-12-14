@@ -268,14 +268,14 @@ Context {ext_spec : Semantics.ExtSpec}.
     ensures t' m := let r : coord := Zmod.pow x 2 in t' = t /\ m =* r$@p_out * R }.
 
 #[export] Instance spec_of_p256_point_add_nz_nz_neq : spec_of "p256_point_add_nz_nz_neq" :=
-  fnspec! "p256_point_add_nz_nz_neq" p_out p_P p_Q / out (P Q : point) R ~> ok,
+  (fnspec! "p256_point_add_nz_nz_neq" p_out p_P p_Q / out (P Q : point) R ~> ok,
   { requires t m := m =* out$@p_out * P$@p_P * Q$@p_Q * R /\ length out = length P;
     ensures t' m := t' = t /\ exists out,
     m =* out$@p_out * P$@p_P * Q$@p_Q * R /\ length out = length P /\ (
         ~ Jacobian.iszero P -> ~ Jacobian.iszero Q ->
         (ok <> bits.of_Z _ 0 /\ exists pfPneqQ, out = (Jacobian.add_inequal_nz_nz P Q pfPneqQ : point)) \/
         (ok = bits.of_Z _ 0) /\ Jacobian.eq P Q)
-  }%sep.
+  })%sep.
 
 #[export] Instance spec_of_br_memset : spec_of "br_memset" :=
   fnspec! "br_memset" (p_d v n : word) / d R,
@@ -293,12 +293,12 @@ Context {ext_spec : Semantics.ExtSpec}.
     }.
 
 #[export] Instance spec_of_p256_point_double : spec_of "p256_point_double" :=
-  fnspec! "p256_point_double" p_out p_P / out (P : point) R,
+  (fnspec! "p256_point_double" p_out p_P / out (P : point) R,
   { requires t m := m =* out$@p_out * P$@p_P * R /\ length out = length P;
     ensures t' m := t' = t /\
       let out : point := Jacobian.double_minus_3 eq_refl P in
       m =* out$@p_out * P$@p_P * R
-  }%sep.
+  })%sep.
 
 (* Two specs exist as Definitions for p256_point_add_vartime_if_doubling:
      1. General: Variable-time, supports equal points.
@@ -307,11 +307,11 @@ Context {ext_spec : Semantics.ExtSpec}.
      This ensures conditional safety, not a proof of constant-time execution. *)
 
 #[global] Definition spec_of_p256_point_add_vartime_if_doubling : spec_of "p256_point_add_vartime_if_doubling" :=
-  fnspec! "p256_point_add_vartime_if_doubling" p_out p_P p_Q / out (P Q : point) R,
+  (fnspec! "p256_point_add_vartime_if_doubling" p_out p_P p_Q / out (P Q : point) R,
   { requires t m := m =* out$@p_out * P$@p_P * Q$@p_Q * R /\ length out = length P;
     ensures t' m := t' = t /\ exists out : point,
       m =* out$@p_out * P$@p_P * Q$@p_Q * R /\ Jacobian.eq out (Jacobian.add P Q)
-  }%sep.
+  })%sep.
 
 #[global] Definition spec_of_p256_point_add_constant_time : spec_of "p256_point_add_vartime_if_doubling" :=
   fnspec! "p256_point_add_vartime_if_doubling" p_out p_P p_Q / out (P Q : point) R,
@@ -326,21 +326,21 @@ Context {ext_spec : Semantics.ExtSpec}.
   }.
 
 #[export] Instance spec_of_p256_point_add_affine_nz_nz_neq : spec_of "p256_point_add_affine_nz_nz_neq" :=
-  fnspec! "p256_point_add_affine_nz_nz_neq" p_out p_P p_Q / out (P : point) (Q : affine_point) R ~> ok,
+  (fnspec! "p256_point_add_affine_nz_nz_neq" p_out p_P p_Q / out (P : point) (Q : affine_point) R ~> ok,
   { requires t m := m =* out$@p_out * P$@p_P * (Jacobian.of_affine Q)$@p_Q * R /\ length out = length P;
     ensures t' m := t' = t /\ exists out,
     m =* out$@p_out * P$@p_P * Q$@p_Q * R /\ length out = length P /\ (
       ~ Jacobian.iszero P -> not (affine_point.iszero Q) ->
         (ok <> bits.of_Z _ 0 /\ exists pfPneqQ, out = (Jacobian.add_inequal_nz_nz P Q pfPneqQ : point)) \/
         (ok = bits.of_Z _ 0) /\ Jacobian.eq P Q)
-  }%sep.
+  })%sep.
 
 #[export] Instance spec_of_p256_point_add_affinenz_conditional_vartime_if_doubling : spec_of "p256_point_add_affinenz_conditional_vartime_if_doubling" :=
-  fnspec! "p256_point_add_affinenz_conditional_vartime_if_doubling" p_out p_P p_Q c / out (P : point) (Q : affine_point),
+  (fnspec! "p256_point_add_affinenz_conditional_vartime_if_doubling" p_out p_P p_Q c / out (P : point) (Q : affine_point),
   { requires t m := m =* out$@p_out * P$@p_P * (Jacobian.of_affine)Q$@p_Q /\ length out = length P /\ (affine_point.iszero Q -> c = bits.of_Z _ 0);
     ensures t' m := t' = t /\ exists out : point,
       m =* out$@p_out * P$@p_P * Q$@p_Q /\ Jacobian.eq out (if Zmod.eqb c (bits.of_Z _ 0) then P else Jacobian.add P Q)
-  }%sep.
+  })%sep.
 
 #[export] Instance spec_of_br_cmov : spec_of "br_cmov" :=
   fnspec! "br_cmov" (c vnz vz : word) ~> r,
