@@ -106,7 +106,7 @@ jobs:
     - name: upload standalone files
       uses: actions/upload-artifact@v7
       with:
-        name: standalone-macos-${{ matrix.os.arch }}
+        name: standalone-macos
         path: dist/fiat_crypto
     - name: upload standalone js files
       uses: actions/upload-artifact@v7
@@ -139,21 +139,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: ['-arm64']
         os: ['macos-15', 'macos-latest']
     runs-on: ${{ matrix.os }}
     needs: [build]
     steps:
     - uses: actions/checkout@v7
-    - name: Download standalone MacOS${{ matrix.arch }}
+    - name: Download standalone MacOS
       uses: actions/download-artifact@v8
       with:
-        name: standalone-macos${{ matrix.arch }}
+        name: standalone-macos
         path: dist/
     - name: List files
       run: find dist
     - run: chmod +x dist/fiat_crypto
-    - name: Test files (${{ matrix.arch }} on ${{ matrix.os }})
+    - name: Test files (on ${{ matrix.os }})
       run: |
         echo "::group::file fiat_crypto"
         file dist/fiat_crypto
@@ -167,10 +166,6 @@ jobs:
         etc/ci/test-run-fiat-crypto.sh dist/fiat_crypto
 
   publish-standalone:
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: ['-arm64']
     runs-on: ubuntu-latest
     needs: [build]
     permissions:
@@ -180,10 +175,10 @@ jobs:
       with:
         fetch-depth: 0 # Fetch all history for all tags and branches
         tags: true     # Fetch all tags as well, `fetch-depth: 0` might be sufficient depending on Git version
-    - name: Download standalone MacOS${{ matrix.arch }}
+    - name: Download standalone MacOS
       uses: actions/download-artifact@v8
       with:
-        name: standalone-macos${{ matrix.arch }}
+        name: standalone-macos
         path: dist/
     - name: List files
       run: find dist
@@ -195,7 +190,7 @@ jobs:
         echo "$fname"
         mv dist/fiat_crypto "dist/$fname"
         find dist
-    - name: Upload macOS-${{ matrix.arch }} artifacts to GitHub Release
+    - name: Upload macOS artifacts to GitHub Release
       env:
         GITHUB_TOKEN: ${{ github.token }}
       # Upload to GitHub Release using the `gh` CLI.
