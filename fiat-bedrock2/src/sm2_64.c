@@ -21,6 +21,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <assert.h>
+#include <stdalign.h>
 
 #define BR_WORD_MAX UINTPTR_MAX
 typedef uintptr_t br_word_t;
@@ -40,6 +41,12 @@ static_assert(~(br_signed_t)0 == -(br_signed_t)1, "two's complement");
   // these MSVC targets are little-endian
 #else
   #error "failed to confirm that target is little-endian"
+#endif
+
+// Word-align stackalloc buffers so they can be passed to external code that
+// takes word pointers. Define BR_STACKALLOC_ALIGN empty for byte alignment.
+#ifndef BR_STACKALLOC_ALIGN
+#define BR_STACKALLOC_ALIGN alignas(br_word_t)
 #endif
 
 // "An object shall have its stored value accessed only ... a character type."
