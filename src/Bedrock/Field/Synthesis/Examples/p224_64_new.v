@@ -107,7 +107,7 @@ Section Field.
           eapply Func.valid_func_bool_iff;
           abstract vm_cast_no_check (eq_refl true)
         | |- (_ = _)%Z => vm_compute; reflexivity
-        | |- (felem_size_in_bytes <= 2 ^ _)%Z => apply felem_size_ok
+        | |- (felem_size_in_bytes <= 2 ^ _)%Z => vm_compute; discriminate
         end.
 
   Local Notation functions_contain functions f :=
@@ -179,7 +179,7 @@ Section Field.
     epair.
     eapply (from_mont_func_correct _ _ _ from_mont_string to_mont_string).
         - vm_compute; reflexivity.
-        - apply felem_size_ok.
+        - vm_compute; discriminate.
         - eapply Func.valid_func_bool_iff. abstract vm_cast_no_check (eq_refl true).
           Unshelve.
             + auto.
@@ -197,7 +197,7 @@ Section Field.
     epair.
     eapply (to_mont_func_correct _ _ _ from_mont_string to_mont_string).
         - vm_compute; reflexivity.
-        - apply felem_size_ok.
+        - vm_compute; discriminate.
         - eapply Func.valid_func_bool_iff. abstract vm_cast_no_check (eq_refl true).
           Unshelve. all: auto.
      Qed.
@@ -213,7 +213,7 @@ Section Field.
     epair.
     eapply select_znz_func_correct. 1,2:auto.
         - vm_compute; reflexivity.
-        - apply felem_size_ok.
+        - vm_compute; discriminate.
         - eapply Func.valid_func_bool_iff. abstract vm_cast_no_check (eq_refl true).
      Qed.
 End Field.
