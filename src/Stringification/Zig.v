@@ -368,9 +368,12 @@ Module Zig.
              (source : option int.type) (s : string) : string :=
     cast_to_string (Some _Bool) source _Bool s.
 
+  Section arith_to_string_with_peer.
+    Context {language_naming_conventions : language_naming_conventions_opt} (internal_private : bool)
+            (prefix : string) (env : type_env).
+
   Fixpoint arith_to_string_with_peer
-           {language_naming_conventions : language_naming_conventions_opt} (internal_private : bool)
-           (prefix : string) (env : type_env) (expected peer : option int.type)
+           (expected peer : option int.type)
            {t} (e : IR.arith_expr t) {struct e} : string
     := let special_name_ty name ty := ToString.format_special_function_name_ty internal_private prefix name ty in
        let special_name name bw := ToString.format_special_function_name internal_private prefix name false(*unsigned*) bw in
@@ -382,79 +385,79 @@ Module Zig.
        (* (de)referencing *)
        | (IR.Addr @@@ IR.Var _ v) => "&" ++ v
        | (IR.Dereference @@@ IR.Var _ v) => v ++ ".*"
-       | (IR.Dereference @@@ e) => "( " ++ arith_to_string_with_peer internal_private prefix env None None e ++ ".* )"
+       | (IR.Dereference @@@ e) => "( " ++ arith_to_string_with_peer None None e ++ ".* )"
        (* bitwise operations *)
        | (IR.Z_shiftr offset @@@ e) =>
-         "(" ++ arith_to_string_with_peer internal_private prefix env None None e ++ " >> " ++ Decimal.Z.to_string offset ++ ")"
+         "(" ++ arith_to_string_with_peer None None e ++ " >> " ++ Decimal.Z.to_string offset ++ ")"
        | (IR.Z_shiftl offset @@@ e) =>
-         "(" ++ arith_to_string_with_peer internal_private prefix env None None e ++ " << " ++ Decimal.Z.to_string offset ++ ")"
+         "(" ++ arith_to_string_with_peer None None e ++ " << " ++ Decimal.Z.to_string offset ++ ")"
        | (IR.Z_land @@@ (e1, e2)) =>
          let '(p1, p2)%core := operand_peers env e1 e2 in
-         "(" ++ arith_to_string_with_peer internal_private prefix env None p1 e1 ++ " & " ++ arith_to_string_with_peer internal_private prefix env None p2 e2 ++ ")"
+         "(" ++ arith_to_string_with_peer None p1 e1 ++ " & " ++ arith_to_string_with_peer None p2 e2 ++ ")"
        | (IR.Z_lor @@@ (e1, e2)) =>
          let '(p1, p2)%core := operand_peers env e1 e2 in
-         "(" ++ arith_to_string_with_peer internal_private prefix env None p1 e1 ++ " | " ++ arith_to_string_with_peer internal_private prefix env None p2 e2 ++ ")"
+         "(" ++ arith_to_string_with_peer None p1 e1 ++ " | " ++ arith_to_string_with_peer None p2 e2 ++ ")"
        | (IR.Z_lxor @@@ (e1, e2)) =>
          let '(p1, p2)%core := operand_peers env e1 e2 in
-         "(" ++ arith_to_string_with_peer internal_private prefix env None p1 e1 ++ " ^ " ++ arith_to_string_with_peer internal_private prefix env None p2 e2 ++ ")"
-       | (IR.Z_lnot _ @@@ e) => "(~" ++ arith_to_string_with_peer internal_private prefix env None None e ++ ")"
+         "(" ++ arith_to_string_with_peer None p1 e1 ++ " ^ " ++ arith_to_string_with_peer None p2 e2 ++ ")"
+       | (IR.Z_lnot _ @@@ e) => "(~" ++ arith_to_string_with_peer None None e ++ ")"
        (* arithmetic operations *)
        | (IR.Z_add @@@ (x1, x2)) =>
          let '(p1, p2)%core := operand_peers env x1 x2 in
-         "(" ++ arith_to_string_with_peer internal_private prefix env None p1 x1 ++ " + " ++ arith_to_string_with_peer internal_private prefix env None p2 x2 ++ ")"
+         "(" ++ arith_to_string_with_peer None p1 x1 ++ " + " ++ arith_to_string_with_peer None p2 x2 ++ ")"
        | (IR.Z_mul @@@ (x1, x2)) =>
          let '(p1, p2)%core := operand_peers env x1 x2 in
-         "(" ++ arith_to_string_with_peer internal_private prefix env None p1 x1 ++ " * " ++ arith_to_string_with_peer internal_private prefix env None p2 x2 ++ ")"
+         "(" ++ arith_to_string_with_peer None p1 x1 ++ " * " ++ arith_to_string_with_peer None p2 x2 ++ ")"
        | (IR.Z_sub @@@ (x1, x2)) =>
          let '(p1, p2)%core := operand_peers env x1 x2 in
-         "(" ++ arith_to_string_with_peer internal_private prefix env None p1 x1 ++ " - " ++ arith_to_string_with_peer internal_private prefix env None p2 x2 ++ ")"
+         "(" ++ arith_to_string_with_peer None p1 x1 ++ " - " ++ arith_to_string_with_peer None p2 x2 ++ ")"
        | (IR.Z_bneg @@@ (IR.Z_bneg @@@ e)) =>
          if has_type (arith_type env e) _Bool
-         then arith_to_string_with_peer internal_private prefix env expected None e
-         else "@intFromBool(" ++ arith_to_string_with_peer internal_private prefix env None None e ++ " != 0)"
-       | (IR.Z_bneg @@@ e) => "@intFromBool(" ++ arith_to_string_with_peer internal_private prefix env None None e ++ " == 0)"
+         then arith_to_string_with_peer expected None e
+         else "@intFromBool(" ++ arith_to_string_with_peer None None e ++ " != 0)"
+       | (IR.Z_bneg @@@ e) => "@intFromBool(" ++ arith_to_string_with_peer None None e ++ " == 0)"
        | (IR.Z_mul_split lg2s @@@ ((out1, out2), (a, b))) =>
          let ty := Some (int.of_bitwidth_up false lg2s) in
          special_name "mulx" lg2s ++ "(" ++
-         arith_to_string_with_peer internal_private prefix env None None out1 ++ ", " ++
-         arith_to_string_with_peer internal_private prefix env None None out2 ++ ", " ++
-         arith_to_string_with_peer internal_private prefix env ty None a ++ ", " ++
-         arith_to_string_with_peer internal_private prefix env ty None b ++ ")"
+         arith_to_string_with_peer None None out1 ++ ", " ++
+         arith_to_string_with_peer None None out2 ++ ", " ++
+         arith_to_string_with_peer ty None a ++ ", " ++
+         arith_to_string_with_peer ty None b ++ ")"
        | (IR.Z_add_with_get_carry lg2s @@@ ((out1, out2), (c, a, b))) =>
          let ty := Some (int.of_bitwidth_up false lg2s) in
          special_name "addcarryx" lg2s ++ "(" ++
-         arith_to_string_with_peer internal_private prefix env None None out1 ++ ", " ++
-         arith_to_string_with_peer internal_private prefix env None None out2 ++ ", " ++
+         arith_to_string_with_peer None None out1 ++ ", " ++
+         arith_to_string_with_peer None None out2 ++ ", " ++
          boolean_argument_to_string (arith_type env c)
-           (arith_to_string_with_peer internal_private prefix env (Some _Bool) None c) ++ ", " ++
-         arith_to_string_with_peer internal_private prefix env ty None a ++ ", " ++
-         arith_to_string_with_peer internal_private prefix env ty None b ++ ")"
+           (arith_to_string_with_peer (Some _Bool) None c) ++ ", " ++
+         arith_to_string_with_peer ty None a ++ ", " ++
+         arith_to_string_with_peer ty None b ++ ")"
        | (IR.Z_sub_with_get_borrow lg2s @@@ ((out1, out2), (c, a, b))) =>
          let ty := Some (int.of_bitwidth_up false lg2s) in
          special_name "subborrowx" lg2s ++ "(" ++
-         arith_to_string_with_peer internal_private prefix env None None out1 ++ ", " ++
-         arith_to_string_with_peer internal_private prefix env None None out2 ++ ", " ++
+         arith_to_string_with_peer None None out1 ++ ", " ++
+         arith_to_string_with_peer None None out2 ++ ", " ++
          boolean_argument_to_string (arith_type env c)
-           (arith_to_string_with_peer internal_private prefix env (Some _Bool) None c) ++ ", " ++
-         arith_to_string_with_peer internal_private prefix env ty None a ++ ", " ++
-         arith_to_string_with_peer internal_private prefix env ty None b ++ ")"
+           (arith_to_string_with_peer (Some _Bool) None c) ++ ", " ++
+         arith_to_string_with_peer ty None a ++ ", " ++
+         arith_to_string_with_peer ty None b ++ ")"
        | (IR.Z_zselect ty @@@ (out, (c, a, b))) =>
          special_name_ty "cmovznz" ty ++ "(" ++
-         arith_to_string_with_peer internal_private prefix env None None out ++ ", " ++
+         arith_to_string_with_peer None None out ++ ", " ++
          boolean_argument_to_string (arith_type env c)
-           (arith_to_string_with_peer internal_private prefix env (Some _Bool) None c) ++ ", " ++
-         arith_to_string_with_peer internal_private prefix env (Some ty) None a ++ ", " ++
-         arith_to_string_with_peer internal_private prefix env (Some ty) None b ++ ")"
+           (arith_to_string_with_peer (Some _Bool) None c) ++ ", " ++
+         arith_to_string_with_peer (Some ty) None a ++ ", " ++
+         arith_to_string_with_peer (Some ty) None b ++ ")"
        | (IR.Z_mul_split lg2s @@@ args) =>
-         special_name "mulx" lg2s ++ "(" ++ arith_to_string_with_peer internal_private prefix env None None args ++ ")"
+         special_name "mulx" lg2s ++ "(" ++ arith_to_string_with_peer None None args ++ ")"
        | (IR.Z_add_with_get_carry lg2s @@@ args) =>
-         special_name "addcarryx" lg2s ++ "(" ++ arith_to_string_with_peer internal_private prefix env None None args ++ ")"
+         special_name "addcarryx" lg2s ++ "(" ++ arith_to_string_with_peer None None args ++ ")"
        | (IR.Z_sub_with_get_borrow lg2s @@@ args) =>
-         special_name "subborrowx" lg2s ++ "(" ++ arith_to_string_with_peer internal_private prefix env None None args ++ ")"
+         special_name "subborrowx" lg2s ++ "(" ++ arith_to_string_with_peer None None args ++ ")"
        | (IR.Z_zselect ty @@@ args) =>
-         special_name_ty "cmovznz" ty ++ "(" ++ arith_to_string_with_peer internal_private prefix env None None args ++ ")"
+         special_name_ty "cmovznz" ty ++ "(" ++ arith_to_string_with_peer None None args ++ ")"
        | (IR.Z_value_barrier ty @@@ args) =>
-         special_name_ty "value_barrier" ty ++ "(" ++ arith_to_string_with_peer internal_private prefix env None None args ++ ")"
+         special_name_ty "value_barrier" ty ++ "(" ++ arith_to_string_with_peer None None args ++ ")"
        (* A cast to an unsigned limb already keeps its low bits.  Drop
           the full-width mask commonly emitted before a narrowing cast.
           Keep partial masks, which may clear additional bits. *)
@@ -463,11 +466,11 @@ Module Zig.
             has_type (arith_type env bit) _Bool &&
             (match literal_through_cast zero with Some z => (z =? 0)%Z | None => false end)
          then typed_result expected narrow
-                ("@bitCast(" ++ arith_to_string_with_peer internal_private prefix env None None bit ++ ")")
+                ("@bitCast(" ++ arith_to_string_with_peer None None bit ++ ")")
          else cast_to_string expected (union_types (arith_type env zero) (Some wide)) narrow
-                ("(" ++ arith_to_string_with_peer internal_private prefix env None None zero ++ " - " ++
+                ("(" ++ arith_to_string_with_peer None None zero ++ " - " ++
                   cast_to_string None (arith_type env bit) wide
-                    (arith_to_string_with_peer internal_private prefix env None None bit) ++ ")")
+                    (arith_to_string_with_peer None None bit) ++ ")")
        | (IR.Z_static_cast int_t @@@ (IR.Z_land @@@ (e1, e2))) =>
          match literal_through_cast e2 with
          | Some mask =>
@@ -478,27 +481,27 @@ Module Zig.
                   | Some source =>
                     if (int.bitwidth_of int_t <=? int.bitwidth_of mid)%Z
                     then cast_to_string expected (Some source) int_t
-                           (arith_to_string_with_peer internal_private prefix env None None inner)
+                           (arith_to_string_with_peer None None inner)
                     else cast_to_string expected (Some mid) int_t
-                           (arith_to_string_with_peer internal_private prefix env None None e1)
+                           (arith_to_string_with_peer None None e1)
                   | None => cast_to_string expected (Some mid) int_t
-                              (arith_to_string_with_peer internal_private prefix env None None e1)
+                              (arith_to_string_with_peer None None e1)
                   end
                 | _ => cast_to_string expected (arith_type env e1) int_t
-                         (arith_to_string_with_peer internal_private prefix env None None e1)
+                         (arith_to_string_with_peer None None e1)
                 end
            else let '(p1, p2)%core := operand_peers env e1 e2 in
                   cast_to_string expected
                   (union_types (arith_type env e1) (arith_type env e2)) int_t
-                  ("(" ++ arith_to_string_with_peer internal_private prefix env None p1 e1 ++ " & " ++ arith_to_string_with_peer internal_private prefix env None p2 e2 ++ ")")
+                  ("(" ++ arith_to_string_with_peer None p1 e1 ++ " & " ++ arith_to_string_with_peer None p2 e2 ++ ")")
          | None => let '(p1, p2)%core := operand_peers env e1 e2 in
                   cast_to_string expected
                      (union_types (arith_type env e1) (arith_type env e2)) int_t
-                     ("(" ++ arith_to_string_with_peer internal_private prefix env None p1 e1 ++ " & " ++ arith_to_string_with_peer internal_private prefix env None p2 e2 ++ ")")
+                     ("(" ++ arith_to_string_with_peer None p1 e1 ++ " & " ++ arith_to_string_with_peer None p2 e2 ++ ")")
          end
        | (IR.Z_static_cast int_t @@@ e) =>
          if peer_widens_cast env peer int_t e
-         then arith_to_string_with_peer internal_private prefix env expected peer e
+         then arith_to_string_with_peer expected peer e
          else match e with
          | (IR.Z_static_cast mid @@@ inner) =>
            (* Keeping only the low destination bits makes an intermediate
@@ -509,17 +512,17 @@ Module Zig.
            | Some source =>
              if (int.bitwidth_of int_t <=? int.bitwidth_of mid)%Z
              then cast_to_string expected (Some source) int_t
-                    (arith_to_string_with_peer internal_private prefix env None None inner)
+                    (arith_to_string_with_peer None None inner)
              else cast_to_string expected (Some mid) int_t
-                    (arith_to_string_with_peer internal_private prefix env None None e)
+                    (arith_to_string_with_peer None None e)
            | None => cast_to_string expected (Some mid) int_t
-                       (arith_to_string_with_peer internal_private prefix env None None e)
+                       (arith_to_string_with_peer None None e)
            end
          | _ => cast_to_string expected (arith_type env e) int_t
-                  (arith_to_string_with_peer internal_private prefix env None None e)
+                  (arith_to_string_with_peer None None e)
          end
        | IR.Var _ v => v
-       | IR.Pair A B a b => arith_to_string_with_peer internal_private prefix env None None a ++ ", " ++ arith_to_string_with_peer internal_private prefix env None None b
+       | IR.Pair A B a b => arith_to_string_with_peer None None a ++ ", " ++ arith_to_string_with_peer None None b
        | (IR.Z_add_modulo @@@ (x1, x2, x3)) => "@compilerError(""addmodulo"");"
        | (IR.List_nth _ @@@ _)
        | (IR.Addr @@@ _)
@@ -532,6 +535,7 @@ Module Zig.
        | (IR.Z_add_modulo @@@ _) => "@compilerError(""bad_arg"");"
        | IR.TT => "@compilerError(""tt"");"
        end%string%Cexpr.
+  End arith_to_string_with_peer.
 
   Definition arith_to_string
              {language_naming_conventions : language_naming_conventions_opt} (internal_private : bool)
