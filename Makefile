@@ -57,7 +57,7 @@ SPECIAL_VOFILES := \
 	src/ExtractionJsOfOCaml/%.vo \
 	src/ExtractionHaskell/%.vo \
 	src/Rewriter/PerfTesting/Specific/generated/%.vo
-GREP_EXCLUDE_SPECIAL := grep -v '^\(src/Extraction\(OCaml\|Haskell\)/\|src/Rewriter/PerfTesting/Specific/generated/\)'
+GREP_EXCLUDE_SPECIAL := grep -v '^\(src/Extraction\(OCaml\|JsOfOCaml\|Haskell\)/\|src/Rewriter/PerfTesting/Specific/generated/\)'
 GREP_EXCLUDE_GENERATED := grep -v '^\(src\|src/Bedrock\)/Everything\.v'
 
 # .vo files that depend on Everything.vo (should be just testing files, not defining anything)
