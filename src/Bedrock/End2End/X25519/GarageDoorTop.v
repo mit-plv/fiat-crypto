@@ -136,16 +136,27 @@ Definition ml: MemoryLayout.MemoryLayout(width:=32) := {|
 Lemma ml_ok : MemoryLayout.MemoryLayoutOk ml. Proof. split; cbv; trivial; inversion 1. Qed.
 
 Local Instance : FlatToRiscvCommon.bitwidth_iset 32 Decode.RV32IM := eq_refl.
+
+Definition garagedoor_compiled :=
+  ToplevelLoop.compile_prog (string_keyed_map:=@SortedListString.map) MMIO.compile_ext_call ml funcs.
+
+Lemma garagedoor_compiled_def : garagedoor_compiled = ToplevelLoop.compile_prog (string_keyed_map:=@SortedListString.map) MMIO.compile_ext_call ml funcs.
+Proof. reflexivity. Qed.
+
 Derive garagedoor_compiler_result SuchThat
-  (ToplevelLoop.compile_prog (string_keyed_map:=@SortedListString.map) MMIO.compile_ext_call ml funcs
-  = Success garagedoor_compiler_result)
-  As garagedoor_compiler_result_ok.
+  (garagedoor_compiled = Success garagedoor_compiler_result)
+  As garagedoor_compiled_eq.
 Proof.
   match goal with x := _ |- _ => cbv delta [x]; clear x end.
   vm_compute.
   match goal with |- @Success ?A ?x = Success ?e => is_evar e;
     exact (@eq_refl (result A) (@Success A x)) end.
 Qed. Optimize Heap.
+
+Lemma garagedoor_compiler_result_ok :
+  ToplevelLoop.compile_prog (string_keyed_map:=@SortedListString.map) MMIO.compile_ext_call ml funcs
+  = Success garagedoor_compiler_result.
+Proof. rewrite <- garagedoor_compiled_def. exact garagedoor_compiled_eq. Qed.
 
 Definition garagedoor_stack_size := snd garagedoor_compiler_result.
 Definition garagedoor_finfo := snd (fst garagedoor_compiler_result).
