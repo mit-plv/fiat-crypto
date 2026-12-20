@@ -547,6 +547,15 @@ Qed.
       intros. apply Hcorrect; auto. }
     Qed.
 
+  Lemma felem_copy_func_correct_trans :
+    valid_func (res felem_copy_op _) ->
+    forall functions,
+      Interface.map.get functions Field.felem_copy = Some felem_copy_func ->
+      (@spec_of_felem_copy _ _ _ _ _ _ field_representation) functions.
+  Proof using M_eq check_args_ok felem_copy_func_eq ok felem_size_ok.
+    exact felem_copy_func_correct.
+  Qed.
+
   Lemma from_bytes_func_correct :
     valid_func (res from_bytes_op _) ->
     forall functions,

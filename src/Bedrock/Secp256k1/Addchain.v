@@ -308,7 +308,8 @@ Section WithParameters.
     solve_dealloc.
     exists x42. ssplit; [|solve_bounds|ecancel_assumption].
     repeat match goal with
-           | H : feval ?a = _ |- context [feval ?a] => rewrite H
+           | H : feval ?a = _ |- _ =>
+             generalize dependent (feval a); intros ? H; intros; subst
            end.
     destruct x.
     unfold vx. rewrite (@Zmod.Fq_inv_fermat _ _ two_lt_M).

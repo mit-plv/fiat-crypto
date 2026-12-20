@@ -130,6 +130,8 @@ Section WithParameters.
 
   Local Arguments Zmod.of_Z : simpl never.
 
+  Local Ltac solve_bit := first [left; reflexivity | right; reflexivity].
+
   Local Ltac solve_length :=
     try lia;
     match goal with
@@ -494,7 +496,7 @@ Section WithParameters.
     rewrite Hloc' by congruence. eassumption.
     repeat straightline.
     straightline_call; ssplit.
-    destruct (xorb _ _); simpl; auto.
+    destruct (xorb _ _); solve_bit.
     solve_mem.
     repeat straightline.
     eexists. split. repeat straightline.
@@ -508,16 +510,16 @@ Section WithParameters.
     repeat straightline.
     cbv [dlet.dlet] in H26.
     straightline_call; ssplit.
-    destruct (xorb _ _); auto.
+    destruct (xorb _ _); solve_bit.
     solve_mem.
     repeat straightline.
     cbv [dlet.dlet] in H27.
     repeat rewrite cswap_low_combine_eq in H27 by (repeat erewrite felem_length by ecancel_assumption; exact eq_refl).
     rewrite cswap_combine_eq in H27.
-    2: destruct (xorb _ _); cbv; auto.
+    2: destruct (xorb _ _); solve_bit.
     2-3: symmetry; eapply felem_length; ecancel_assumption.
     rewrite cswap_combine_eq in H27.
-    2: destruct (xorb _ _); cbv; auto.
+    2: destruct (xorb _ _); solve_bit.
     2-3: symmetry; eapply felem_length; ecancel_assumption.
     repeat rewrite car_cswap, cdr_cswap in H27.
     unfold Zmod.eqb in H27; rewrite ?Core.word.unsigned_b2w, !bits.unsigned_of_Z_small in H27
@@ -622,12 +624,12 @@ Section WithParameters.
     eexists; ssplit; [unfold loc'0; repeat rewrite map.get_put_diff by congruence; rewrite H46|]; repeat straightline. congruence.
     eexists; ssplit; [unfold loc'0; repeat rewrite map.get_put_diff by congruence; rewrite H46|]; repeat straightline. congruence.
 
-    single_step. rewrite Core.word.b2w_if; destruct vswap; auto.
+    single_step. rewrite Core.word.b2w_if; destruct vswap; solve_bit.
     repeat straightline.
     red in H64.
     rewrite cswap_low_combine_eq in H64 by (repeat erewrite felem_length by ecancel_assumption; exact eq_refl).
     rewrite cswap_combine_eq in H64.
-    2: destruct vswap; cbv; auto.
+    2: destruct vswap; solve_bit.
     2-3: symmetry; eapply felem_length; ecancel_assumption.
     repeat rewrite car_cswap, cdr_cswap in H64.
     unfold Zmod.eqb in H64; rewrite ?Core.word.unsigned_b2w, !bits.unsigned_of_Z_small in H64
@@ -639,11 +641,11 @@ Section WithParameters.
     eexists; ssplit; [unfold loc'0; repeat rewrite map.get_put_diff by congruence; rewrite H46|]; repeat straightline. congruence.
     eexists; ssplit; [unfold loc'0; repeat rewrite map.get_put_diff by congruence; rewrite H46|]; repeat straightline. congruence.
 
-    single_step. rewrite Core.word.b2w_if; destruct vswap; auto.
+    single_step. rewrite Core.word.b2w_if; destruct vswap; solve_bit.
     repeat straightline. red in H65.
     rewrite cswap_low_combine_eq in H65 by (repeat erewrite felem_length by ecancel_assumption; reflexivity).
     rewrite cswap_combine_eq in H65.
-    2: destruct vswap; cbv; auto.
+    2: destruct vswap; solve_bit.
     2-3: symmetry; eapply felem_length; ecancel_assumption.
     repeat rewrite car_cswap, cdr_cswap in H65.
     unfold Zmod.eqb in H65; rewrite ?Core.word.unsigned_b2w, !bits.unsigned_of_Z_small in H65
@@ -733,11 +735,11 @@ Section WithParameters.
     repeat straightline.
     rewrite H18.
     single_step.
-    rewrite Core.word.b2w_if; destruct (Z.testbit k 0); auto.
+    rewrite Core.word.b2w_if; destruct (Z.testbit k 0); solve_bit.
     repeat straightline. red in H90.
     rewrite cswap_low_combine_eq in H90 by (repeat erewrite felem_length by ecancel_assumption_impl;  reflexivity).
     rewrite cswap_combine_eq in H90.
-    2: destruct (Z.testbit k 0); cbv; auto.
+    2: destruct (Z.testbit k 0); solve_bit.
     2-3: symmetry; eapply felem_length; ecancel_assumption_impl.
     repeat rewrite car_cswap, cdr_cswap in H90.
     unfold Zmod.eqb in H90; rewrite ?Core.word.unsigned_b2w, !bits.unsigned_of_Z_small in H90
@@ -755,11 +757,11 @@ Section WithParameters.
     repeat straightline.
     rewrite H18.
     single_step.
-    destruct (Z.testbit k 0); cbv; auto.
+    destruct (Z.testbit k 0); solve_bit.
     repeat straightline. red in H91.
     rewrite cswap_low_combine_eq in H91 by (repeat erewrite felem_length by ecancel_assumption_impl; reflexivity).
     rewrite cswap_combine_eq in H91.
-    2: destruct (Z.testbit k 0); cbv; auto.
+    2: destruct (Z.testbit k 0); solve_bit.
     2-3: symmetry; eapply felem_length; ecancel_assumption_impl.
     repeat rewrite car_cswap, cdr_cswap in H91.
     unfold Zmod.eqb in H91; rewrite ?Core.word.unsigned_b2w, !bits.unsigned_of_Z_small in H91
