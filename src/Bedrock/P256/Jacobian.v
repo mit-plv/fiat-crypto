@@ -45,6 +45,9 @@ Import (notations) coqutil.Map.Memory.
 Import Coq.micromega.Lia.
 Import coqutil.Tactics.Tactics.
 
+Local Ltac clear_context_for_adjacent :=
+  repeat match goal with |- context[?a] => is_var a; unfold a end; clear.
+
 Definition p256_point_iszero := func! (p_P) ~> z {
   unpack! nz = p256_coord_nonzero(p_P.+$32.+$32);
   z = ~nz
@@ -276,7 +279,7 @@ rewrite ?app_length, ?length_coord in *.
   eexists; ssplit.
   {
     cbv [proj1_sig proj2_sig fst snd point.to_bytes].
-    repeat seprewrite_in_by Array.list_word_at_app_of_adjacent_eq H93 ltac:(rewrite ?length_coord; listZnWords).
+    repeat seprewrite_in_by Array.list_word_at_app_of_adjacent_eq H93 ltac:(rewrite ?app_length, ?length_coord; clear_context_for_adjacent; listZnWords).
     (* other direction: repeat seprewrite_by Array.sep_eq_of_list_word_at_app ltac:(rewrite ?length_coord, ?app_length; trivial; try Lia.lia). *)
     ecancel_assumption. }
   { rewrite ?app_length, ?length_point, ?length_coord; trivial. }
@@ -570,7 +573,7 @@ rewrite ?app_length, ?length_coord in *.
   (* postcondition *)
 
   cbv [proj1_sig proj2_sig fst snd point.to_bytes Jacobian.double_minus_3 Jacobian.double_minus3_impl Jacobian.Fsquare Jacobian.Ftriple Jacobian.Fhalve ].
-  progress repeat seprewrite_in_by Array.list_word_at_app_of_adjacent_eq H69 ltac:(rewrite ?length_coord; listZnWords).
+  progress repeat seprewrite_in_by Array.list_word_at_app_of_adjacent_eq H69 ltac:(rewrite ?app_length, ?length_coord; clear_context_for_adjacent; listZnWords).
   rewrite ?Zmod.pow_3_r, ?Zmod.pow_2_r in H69.
   ecancel_assumption.
 Qed.

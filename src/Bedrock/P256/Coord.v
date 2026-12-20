@@ -40,6 +40,9 @@ Local Open Scope list_scope.
 Import (notations) coqutil.Map.Memory.
 
 
+Local Ltac clear_context_for_adjacent :=
+  repeat match goal with |- context[?a] => is_var a; unfold a end; clear.
+
 Definition p256_coord_nonzero := func! (p_x) ~> nz {
   unpack! nz = br_broadcast_nonzero(load(p_x) | load(p_x.+$8) | load(p_x.+$8.+$8) | load(p_x.+$8.+$8.+$8))
 }.
@@ -187,7 +190,7 @@ Proof.
 
   cbv [Scalars.scalar Scalars.truncated_word Scalars.truncated_scalar] in H14.
   change (Memory.bytes_per access_size.word) with 8%nat in H14.
-  do 3 seprewrite_in_by (@Array.list_word_at_app_of_adjacent_eq) H14 ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; try ZnWords.ZnWords).
+  do 3 seprewrite_in_by (@Array.list_word_at_app_of_adjacent_eq) H14 ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; clear_context_for_adjacent; ZnWords.ZnWords).
   revert H14;
   eassert ((_ ++ _) = _) as ->; [|intros;ecancel_assumption].
   eapply le_combine_inj; rewrite ?app_length, ?length_le_combine, ?length_le_split; trivial.
@@ -255,7 +258,7 @@ Proof.
 
   cbv [Scalars.scalar Scalars.truncated_word Scalars.truncated_scalar] in H23.
   change (Memory.bytes_per access_size.word) with 8%nat in H23.
-  repeat seprewrite_in_by (@Array.list_word_at_app_of_adjacent_eq) H23 ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; try ZnWords.ZnWords).
+  repeat seprewrite_in_by (@Array.list_word_at_app_of_adjacent_eq) H23 ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; clear_context_for_adjacent; ZnWords.ZnWords).
   rewrite <-?app_assoc in H23.
   revert H23;
   eassert ((_ ++ _) = _) as ->; [|intros;ecancel_assumption].
@@ -331,7 +334,7 @@ Proof.
   rename H18 into H23.
   cbv [Scalars.scalar Scalars.truncated_word Scalars.truncated_scalar] in H23.
   change (Memory.bytes_per access_size.word) with 8%nat in H23.
-  repeat seprewrite_in_by (@Array.list_word_at_app_of_adjacent_eq) H23 ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; try ZnWords.ZnWords).
+  repeat seprewrite_in_by (@Array.list_word_at_app_of_adjacent_eq) H23 ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; clear_context_for_adjacent; ZnWords.ZnWords).
   rewrite <-?app_assoc in H23.
   revert H23; eassert ((_ ++ _) = _)%list as ->; [|intros;ecancel_assumption].
   eapply le_combine_inj; rewrite ?app_length, ?length_le_combine, ?length_le_split; trivial.
@@ -379,7 +382,7 @@ Proof.
   clear Hm; rename H3 into Hm.
   cbv [Scalars.scalar Scalars.truncated_word Scalars.truncated_scalar] in Hm.
   progress change (Memory.bytes_per access_size.word) with 8%nat in Hm.
-  repeat seprewrite_in_by (@Array.list_word_at_app_of_adjacent_eq) Hm ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; try ZnWords.ZnWords).
+  repeat seprewrite_in_by (@Array.list_word_at_app_of_adjacent_eq) Hm ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; clear_context_for_adjacent; ZnWords.ZnWords).
 
   revert Hm; eassert ((_ ++ _) = _)%list as ->; [|intros;ecancel_assumption].
   eapply le_combine_inj. { length_tac. }

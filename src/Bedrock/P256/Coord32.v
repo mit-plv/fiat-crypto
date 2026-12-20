@@ -6,6 +6,9 @@ Require Import Bedrock.P256.Platform.
 Import bedrock2.NotationsCustomEntry Specs.NotationsCustomEntry.
 Import bedrock2Examples.shrd.
 
+Local Ltac clear_context_for_adjacent :=
+  repeat match goal with |- context[?a] => is_var a; unfold a end; clear.
+
 Definition p256_coord_nonzero := func! (p_x) ~> nz {
   nz = load(p_x) | load(p_x.+$4) | load(p_x.+$4.+$4) | load(p_x.+$4.+$4.+$4);
   nz = nz | load(p_x.+$4.+$4.+$4.+$4);
@@ -218,13 +221,13 @@ Proof.
   repeat seprewrite_in_by ptsto_bytes_iff_eq_of_list_word_at H14 ltac:(try rewrite ?length_le_split, ?Scalars.bytes_per_width_bytes_per_word; cbv [Memory.bytes_per_word]; try ZnWords.ZnWords).
   rewrite ?Scalars.bytes_per_width_bytes_per_word in H14.
   progress change (Memory.bytes_per access_size.word) with 4%nat in H14.
-  seprewrite_in_by (@list_word_at_app_of_adjacent_eq) H14 ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; try ZnWords.ZnWords).
-  seprewrite_in_by (@list_word_at_app_of_adjacent_eq) H14 ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; try ZnWords.ZnWords).
-  seprewrite_in_by (@list_word_at_app_of_adjacent_eq) H14 ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; try ZnWords.ZnWords).
-  seprewrite_in_by (@list_word_at_app_of_adjacent_eq) H14 ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; try ZnWords.ZnWords).
-  seprewrite_in_by (@list_word_at_app_of_adjacent_eq) H14 ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; try ZnWords.ZnWords).
-  seprewrite_in_by (@list_word_at_app_of_adjacent_eq) H14 ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; try ZnWords.ZnWords).
-  seprewrite_in_by (@list_word_at_app_of_adjacent_eq) H14 ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; try ZnWords.ZnWords).
+  seprewrite_in_by (@list_word_at_app_of_adjacent_eq) H14 ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; clear_context_for_adjacent; ZnWords.ZnWords).
+  seprewrite_in_by (@list_word_at_app_of_adjacent_eq) H14 ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; clear_context_for_adjacent; ZnWords.ZnWords).
+  seprewrite_in_by (@list_word_at_app_of_adjacent_eq) H14 ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; clear_context_for_adjacent; ZnWords.ZnWords).
+  seprewrite_in_by (@list_word_at_app_of_adjacent_eq) H14 ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; clear_context_for_adjacent; ZnWords.ZnWords).
+  seprewrite_in_by (@list_word_at_app_of_adjacent_eq) H14 ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; clear_context_for_adjacent; ZnWords.ZnWords).
+  seprewrite_in_by (@list_word_at_app_of_adjacent_eq) H14 ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; clear_context_for_adjacent; ZnWords.ZnWords).
+  seprewrite_in_by (@list_word_at_app_of_adjacent_eq) H14 ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; clear_context_for_adjacent; ZnWords.ZnWords).
   rewrite <-?app_assoc in H14.
   revert H14;
   eassert ((_ ++ _) = _) as ->; [|intros;ecancel_assumption].
@@ -285,7 +288,7 @@ Proof.
   repeat seprewrite_in_by ptsto_bytes_iff_eq_of_list_word_at Hm ltac:(try rewrite ?length_le_split, ?Scalars.bytes_per_width_bytes_per_word; cbv [Memory.bytes_per_word]; try ZnWords.ZnWords).
   rewrite ?HList.tuple.to_list_of_list, ?Scalars.bytes_per_width_bytes_per_word in Hm.
   change (Memory.bytes_per access_size.word) with 4%nat in Hm.
-  repeat seprewrite_in_by (@list_word_at_app_of_adjacent_eq) Hm ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; try ZnWords.ZnWords).
+  repeat seprewrite_in_by (@list_word_at_app_of_adjacent_eq) Hm ltac:(rewrite ?app_length, ?length_le_split, ?length_nil; clear_context_for_adjacent; ZnWords.ZnWords).
   rewrite <-?app_assoc in Hm.
   simpl Nat.add in Hm.
 
