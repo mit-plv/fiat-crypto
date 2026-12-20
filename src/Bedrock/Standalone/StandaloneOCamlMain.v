@@ -78,7 +78,7 @@ Module Bedrock2Later.
 
   Module DettmanMultiplication.
     Definition main : unit
-      := main_gen ForExtraction.SaturatedSolinas.PipelineMain.
+      := main_gen ForExtraction.DettmanMultiplication.PipelineMain.
   End DettmanMultiplication.
 
   Module SolinasReduction.
