@@ -19,18 +19,26 @@ Local Arguments map.rep: clear implicits.
 #[export]
 Instance BWM_RV32IM : FlatToRiscvCommon.bitwidth_iset 32 Decode.RV32IM := eq_refl.
 
+Definition montladder_compiled :=
+  compile (compile_ext_call (funname_env:=SortedListString.map)) funcs.
+
+Lemma montladder_compiled_def : montladder_compiled = compile (compile_ext_call (funname_env:=SortedListString.map)) funcs.
+Proof. reflexivity. Qed.
+
 Derive montladder_compiler_result SuchThat
-       (compile
-         (compile_ext_call (funname_env:=SortedListString.map))
-         funcs = Success montladder_compiler_result)
-       As montladder_compiler_result_ok.
+       (montladder_compiled = Success montladder_compiler_result)
+       As montladder_compiled_eq.
 Proof.
   match goal with x := _ |- _ => cbv delta [x]; clear x end.
-  match goal with |- ?a = _ => set a end.
   vm_compute.
   match goal with |- @Success ?A ?x = Success ?e => is_evar e;
     exact (@eq_refl (result A) (@Success A x)) end.
 Qed.
+
+Lemma montladder_compiler_result_ok :
+  compile (compile_ext_call (funname_env:=SortedListString.map)) funcs
+  = Success montladder_compiler_result.
+Proof. rewrite <- montladder_compiled_def. exact montladder_compiled_eq. Qed.
 
 Definition montladder_stack_size := snd montladder_compiler_result.
 Definition montladder_finfo := snd (fst montladder_compiler_result).
