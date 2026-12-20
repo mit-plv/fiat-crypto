@@ -1,6 +1,10 @@
 From Coq Require Import String.
 From Coq Require Import List.
 From Coq Require Import ZArith.
+From Coq Require Import Lia.
+Require Import Crypto.Arithmetic.Core.
+Require Import Crypto.Arithmetic.ModOps.
+Require Import Crypto.Arithmetic.Partition.
 Require Import Crypto.Util.Option.
 Require Import Crypto.UnsaturatedSolinasHeuristics.
 Require Import Crypto.Util.Strings.Show.
@@ -131,6 +135,155 @@ Definition primes : list string :=
 
 Local Instance : tight_upperbound_fraction_opt := default_tight_upperbound_fraction.
 
+(** [Z.modulo] and [Z.div] perform a quadratic long division, but the divisors
+    here are almost always powers of two. Stripping their factors of two first
+    makes these divisions linear. *)
+Fixpoint fast_modulo_pos (a : Z) (b : positive) : Z
+  := match b with
+     | xH => 0
+     | xO b => let r := fast_modulo_pos (Z.div2 a) b in
+               if Z.odd a then Z.succ_double r else Z.double r
+     | xI _ => a mod Zpos b
+     end.
+Fixpoint fast_div_pos (a : Z) (b : positive) : Z
+  := match b with
+     | xH => a
+     | xO b => fast_div_pos (Z.div2 a) b
+     | xI _ => a / Zpos b
+     end.
+Definition fast_modulo (a b : Z) : Z
+  := match b with Zpos b => fast_modulo_pos a b | _ => a mod b end.
+Definition fast_div (a b : Z) : Z
+  := match b with Zpos b => fast_div_pos a b | _ => a / b end.
+
+Lemma fast_div_pos_correct b : forall a, fast_div_pos a b = a / Zpos b.
+Proof.
+  induction b as [b IH|b IH|]; intro a; cbn [fast_div_pos]; [ reflexivity | | now rewrite Z.div_1_r ].
+  rewrite IH, Z.div2_div, Z.div_div by lia; reflexivity.
+Qed.
+
+Lemma fast_modulo_pos_correct b : forall a, fast_modulo_pos a b = a mod Zpos b.
+Proof.
+  induction b as [b IH|b IH|]; intro a; cbn [fast_modulo_pos]; [ reflexivity | | now rewrite Z.mod_1_r ].
+  rewrite IH, (Pos2Z.inj_xO b), Z.rem_mul_r, <- Z.div2_div, Zmod_odd by lia.
+  destruct (Z.odd a); [ rewrite Z.succ_double_spec | rewrite Z.double_spec ]; lia.
+Qed.
+
+Lemma fast_modulo_correct a b : fast_modulo a b = a mod b.
+Proof. destruct b; [ reflexivity | apply fast_modulo_pos_correct | reflexivity ]. Qed.
+
+Lemma fast_div_correct a b : fast_div a b = a / b.
+Proof. destruct b; [ reflexivity | apply fast_div_pos_correct | reflexivity ]. Qed.
+
+Local Ltac abstract_division t :=
+  let t := (eval cbv beta delta [
+                   get_possible_limbs overflow_free loose_upperbounds balance tight_upperbounds
+                   prime_upperbound_list distribute_balance distribute_balance_step
+                   Partition.partition ModOps.weight
+                   Positional.squaremod Positional.encode Positional.scmul Positional.mulmod Positional.add
+                   Positional.chained_carries Positional.carry_reduce Positional.carry
+                   Positional.from_associational Positional.to_associational Positional.place Positional.zeros
+                   Associational.repeat_reduce Associational.reduce_square Associational.split_one
+                   Associational.reduce Associational.split Associational.carry Associational.carryterm
+                   Associational.mul Associational.square
+                 ] in t) in
+  match eval pattern Z.modulo, Z.div in t with ?f _ _ => exact f end.
+
+Definition gen_get_possible_limbs
+  := ltac:(abstract_division (@get_possible_limbs default_tight_upperbound_fraction)).
+Definition gen_balance
+  := ltac:(abstract_division (@balance default_tight_upperbound_fraction)).
+
+Definition fast_get_possible_limbs := gen_get_possible_limbs fast_modulo fast_div.
+Definition fast_balance := gen_balance fast_modulo fast_div.
+
+(** The divisions occur under binders, so replacing them by rewriting would
+    require functional extensionality. We avoid this axiom by using explicit
+    congruence lemmas instead. *)
+Lemma map_cong {A B} (f g : A -> B) l l'
+  : (forall x, f x = g x) -> l = l' -> List.map f l = List.map g l'.
+Proof. intros H ->; now apply List.map_ext. Qed.
+
+Lemma flat_map_cong {A B} (f g : A -> list B) l l'
+  : (forall x, f x = g x) -> l = l' -> List.flat_map f l = List.flat_map g l'.
+Proof. intros H ->; now apply List.flat_map_ext. Qed.
+
+Lemma filter_cong {A} (f g : A -> bool) l
+  : (forall x, f x = g x) -> List.filter f l = List.filter g l.
+Proof. intros; now apply List.filter_ext. Qed.
+
+Lemma partition_cong {A} (f g : A -> bool) l l'
+  : (forall x, f x = g x) -> l = l' -> List.partition f l = List.partition g l'.
+Proof. intros H ->; induction l' as [|x l' IH]; cbn; rewrite ?IH, ?H; reflexivity. Qed.
+
+Lemma fold_right_cong {A B} (f g : B -> A -> A) a a' l l'
+  : (forall x y, f x y = g x y) -> a = a' -> l = l'
+    -> List.fold_right f a l = List.fold_right g a' l'.
+Proof. intros H -> ->; induction l' as [|x l' IH]; cbn; rewrite ?IH, ?H; reflexivity. Qed.
+
+Lemma list_rect_cong {A B} (a a' : B) (f g : A -> list A -> B -> B) l l'
+  : a = a' -> (forall x xs r, f x xs r = g x xs r) -> l = l'
+    -> list_rect (fun _ => B) a f l = list_rect (fun _ => B) a' g l'.
+Proof. intros -> H ->; induction l' as [|x l' IH]; cbn; rewrite ?IH, ?H; reflexivity. Qed.
+
+Lemma nat_rect_arrow_cong {A B} (f f' : A -> B) (g g' : nat -> (A -> B) -> A -> B) n x x'
+  : (forall x, f x = f' x)
+    -> (forall n r r', (forall x, r x = r' x) -> forall x, g n r x = g' n r' x)
+    -> x = x'
+    -> nat_rect (fun _ => A -> B) f g n x = nat_rect (fun _ => A -> B) f' g' n x'.
+Proof.
+  intros Hf Hg ->; revert x'; induction n as [|n IH]; cbn; intros; [ apply Hf | now apply Hg ].
+Qed.
+
+Lemma app_cong {A B} (f g : A -> B) x y : f = g -> x = y -> f x = g y.
+Proof. now intros -> ->. Qed.
+
+Lemma let_cong {A B} (f g : A -> B) x y : x = y -> (forall z, f z = g z) -> f x = g y.
+Proof. intros ->; auto. Qed.
+
+Local Ltac cong :=
+  intros; cbv beta;
+  lazymatch goal with
+  | |- ?x = ?x => exact eq_refl
+  | |- fast_modulo _ _ = _ => refine (eq_trans (fast_modulo_correct _ _) _); apply f_equal2; cong
+  | |- fast_div _ _ = _ => refine (eq_trans (fast_div_correct _ _) _); apply f_equal2; cong
+  | |- List.map _ _ = _ => apply map_cong; cong
+  | |- List.flat_map _ _ = _ => apply flat_map_cong; cong
+  | |- List.filter _ _ = _ => apply filter_cong; cong
+  | |- List.partition _ _ = _ => apply partition_cong; cong
+  | |- List.fold_right _ _ _ = _ => apply fold_right_cong; cong
+  | |- list_rect _ _ _ _ = _ => apply list_rect_cong; cong
+  | |- nat_rect _ _ _ _ _ = _ => apply nat_rect_arrow_cong; cong
+  | |- (let x := ?a in @?f x) = (let y := ?b in @?g y)
+    => lazymatch type of a with
+       | _ -> _ => change (f a = g b); cong
+       | _ => apply (let_cong f g a b); cong
+       end
+  | |- (let x := ?a in @?f x) ?u ?u' = (let y := ?b in @?g y) ?v ?v'
+    => apply (let_cong (fun x => f x u u') (fun y => g y v v') a b); cong
+  | |- (let x := ?a in @?f x) ?u ?u' ?u'' = (let y := ?b in @?g y) ?v ?v' ?v''
+    => apply (let_cong (fun x => f x u u' u'') (fun y => g y v v' v'') a b); cong
+  | |- LetIn.Let_In ?a ?f = LetIn.Let_In ?b ?g => apply (let_cong f g a b); cong
+  | |- match ?b with _ => _ end = match ?b' with _ => _ end
+    => let H := fresh in assert (H : b = b') by cong; try rewrite H; clear H; destruct b'; cong
+  | H : forall x, ?f x = ?g x |- ?f _ = ?g _ => apply H
+  | |- ?f ?x = ?g ?y => apply (app_cong f g x y); cong
+  end.
+
+Lemma fast_balance_correct n s c
+  : fast_balance n s c = @balance default_tight_upperbound_fraction n s c.
+Proof.
+  change (gen_balance fast_modulo fast_div n s c = gen_balance Z.modulo Z.div n s c).
+  cbv beta delta [gen_balance]; cong.
+Qed.
+
+Lemma fast_get_possible_limbs_correct s c w
+  : fast_get_possible_limbs s c w = @get_possible_limbs default_tight_upperbound_fraction s c w.
+Proof.
+  change (gen_get_possible_limbs fast_modulo fast_div s c w = gen_get_possible_limbs Z.modulo Z.div s c w).
+  cbv beta delta [gen_get_possible_limbs]; cong.
+Qed.
+
 (* 15.5 s for primes up to 2^301 *)
 (* 25.674 s for primes up to 2^351 *)
 (* 76.298 s for primes 2^300 up to 2^401 *)
@@ -145,7 +298,7 @@ Time Definition possible_limbs :=
          (fun p => match parseZ_arith_to_taps p with
                    | Some (s, c)
                      => if (s <=? 2^350)%Z
-                        then Some (Some (p, [(64, get_possible_limbs s c 64); (32, get_possible_limbs s c 32)]))
+                        then Some (Some (p, [(64, fast_get_possible_limbs s c 64); (32, fast_get_possible_limbs s c 32)]))
                         else None
                    | None => Some None
                    end)
@@ -166,7 +319,7 @@ Time Definition balances
                              (fun '(bw, ns)
                               => List.map
                                    (fun n
-                                    => let bal := @balance default_tight_upperbound_fraction n s c in
+                                    => let bal := fast_balance n s c in
                                        let tub := @tight_upperbounds default_tight_upperbound_fraction n s c in
                                        let dif := List.map2 Z.sub bal tub in
                                        ((bw, n),
