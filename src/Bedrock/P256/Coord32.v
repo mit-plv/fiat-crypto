@@ -241,6 +241,7 @@ Proof.
   DestructHead.destruct_head' @and.
   simpl Z.mul.
   all : rewrite !H11, !H12, !H13, !H14', !H15, !H16, !H17.
+  clear - H5 H7 H6 H14 H22.
   Import bitblast.
   all : apply Z.bits_inj'; intros i Hi;
   repeat rewrite <-?Z.shiftr_div_pow2, ?Z.land_spec, ?Z.lor_spec, ?Z.shiftr_spec', ?Z.shiftl_spec', ?Z.testbit_ones by try ZnWords.ZnWords.
